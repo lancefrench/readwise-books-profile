@@ -153,6 +153,25 @@ type SessionsByDayResponse struct {
 	Results []DayStats `json:"results"`
 }
 
+// Session represents a single reading session from GET /books/api/v1/sessions.
+type Session struct {
+	ID               int64      `json:"id"`
+	BookID           int64      `json:"book_id"`
+	StartedAt        time.Time  `json:"started_at"`
+	EndedAt          *time.Time `json:"ended_at"`
+	TotalTimeSeconds *int       `json:"total_time_seconds"`
+	PercentAtStart   *float64   `json:"percent_at_start"`
+	PercentAtEnd     *float64   `json:"percent_at_end"`
+	PageAtStart      *int       `json:"page_at_start"`
+	PageAtEnd        *int       `json:"page_at_end"`
+}
+
+// SessionListResponse is the paginated response from GET /books/api/v1/sessions.
+type SessionListResponse struct {
+	Results []Session `json:"results"`
+	Next    *string   `json:"next"`
+}
+
 // APIErrorResponse models the structured error returned by Readwise Books API v1.
 type APIErrorResponse struct {
 	Error struct {

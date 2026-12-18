@@ -14,10 +14,11 @@ type BookRenderOptions struct {
 	Template      string // Optional custom template for "list" layout
 	MaxBooks      int
 	SortBy        string
-	ProgressBar   bool
-	ProgressStyle string // "svg-pill", "svg-badge", "line", "blocks", "text"
-	AssetsDir     string // Directory where SVG assets are written (relative to repo root)
-	BarWidth      int
+	ProgressBar    bool
+	ProgressStyle  string // "svg-pill", "svg-badge", "line", "blocks", "text"
+	AssetsDir      string // Directory where SVG assets are written (relative to repo root)
+	LatestSessions map[int64]readwise.Session
+	BarWidth       int
 	ShowPages     bool
 	ShowRating    bool
 	ShowReview    bool
@@ -121,8 +122,12 @@ func formatProgressInline(b readwise.Book, opts BookRenderOptions) string {
 		if dir == "" {
 			dir = ".github/readwise-assets"
 		}
-		filename := fmt.Sprintf("progress-pill-%s.svg", pctInt)
-		_, _ = WriteSVGFile(dir, filename, ProgressBarSVG(frac, true))
+		var sessionStart *float64
+		if s, ok := opts.LatestSessions[b.ID]; ok && s.PercentAtStart != nil {
+			sessionStart = s.PercentAtStart
+		}
+		filename := fmt.Sprintf("progress-%d.svg", b.ID)
+		_, _ = WriteSVGFile(dir, filename, ProgressBarSVG(frac, sessionStart, true))
 		bar = fmt.Sprintf(`<img src="%s/%s" alt="%s" align="absmiddle" />`, strings.TrimRight(dir, "/"), filename, pct)
 	case "svg-badge":
 		dir := opts.AssetsDir

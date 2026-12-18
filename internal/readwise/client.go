@@ -205,6 +205,38 @@ func (c *Client) GetSessionsByDay(ctx context.Context, from, to string) ([]DaySt
 	return resp.Results, nil
 }
 
+// LatestSessionByBook returns the most recent session per book ID (personal token only).
+func (c *Client) LatestSessionByBook(ctx context.Context, bookIDs []int64) (map[int64]Session, error) {
+	if c.authMode != AuthPersonalToken {
+		return nil, errors.New("sessions require a personal access token")
+	}
+	out := make(map[int64]Session, len(bookIDs))
+	if len(bookIDs) == 0 {
+		return out, nil
+	}
+
+	parts := make([]string, 0, len(bookIDs))
+	for _, id := range bookIDs {
+		parts = append(parts, strconv.FormatInt(id, 10))
+	}
+	q := url.Values{}
+	q.Set("book_ids", strings.Join(parts, ","))
+	q.Set("order", "-started_at")
+	q.Set("limit", "100")
+
+	endpoint := fmt.Sprintf("%s/sessions?%s", c.baseURL, q.Encode())
+	var resp SessionListResponse
+	if err := c.getJSON(ctx, endpoint, &resp); err != nil {
+		return nil, err
+	}
+	for _, s := range resp.Results {
+		if _, exists := out[s.BookID]; !exists {
+			out[s.BookID] = s
+		}
+	}
+	return out, nil
+}
+
 func (c *Client) getJSON(ctx context.Context, rawURL string, dst any) error {
 	for attempt := 0; attempt <= c.maxRetries; attempt++ {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)

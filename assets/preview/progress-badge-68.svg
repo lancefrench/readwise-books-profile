@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="46" height="18" viewBox="0 0 46 18" role="img" aria-label="68%">
   <clipPath id="c"><rect width="46" height="18" rx="5"/></clipPath>
   <g clip-path="url(#c)">
-    <rect width="46" height="18" fill="#8b949e" fill-opacity="0.16"/>
-    <rect x="0" y="15" width="46" height="3" fill="#8b949e" fill-opacity="0.25"/>
-    <rect x="0" y="15" width="31.3" height="3" fill="#2f81f7"/>
+    <rect width="46" height="18" fill="#9a958e" fill-opacity="0.16"/>
+    <rect x="0" y="15" width="46" height="3" fill="#9a958e" fill-opacity="0.25"/>
+    <rect x="0" y="15" width="31.3" height="3" fill="#eb6a14"/>
   </g>
-  <text x="23" y="11.5" text-anchor="middle" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600">68%</text>
+  <text x="23" y="11.5" text-anchor="middle" fill="#8b857e" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600">68%</text>
 </svg>

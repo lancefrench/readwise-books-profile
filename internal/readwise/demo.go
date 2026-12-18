@@ -169,3 +169,13 @@ func DemoStats(year int) (StatsSummary, []DayStats) {
 	}
 	return summary, days
 }
+
+// DemoLatestSessions returns mock latest sessions for the demo currently-reading books
+// to demonstrate the two-tone Readwise Books progress bar (prior progress + latest session delta).
+func DemoLatestSessions() map[int64]Session {
+	return map[int64]Session{
+		4815162: {ID: 9001, BookID: 4815162, PercentAtStart: ptr(0.59), PercentAtEnd: ptr(0.68)},
+		4815163: {ID: 9002, BookID: 4815163, PercentAtStart: ptr(0.28), PercentAtEnd: ptr(0.34)},
+		4815164: {ID: 9003, BookID: 4815164, PercentAtStart: ptr(0.08), PercentAtEnd: ptr(0.15)},
+	}
+}
