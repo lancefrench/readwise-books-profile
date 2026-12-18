@@ -133,7 +133,7 @@ runs:
       run: |
         git add "$README_PATH"
         if [ -d "$ASSETS_DIR" ]; then
-          git add "$ASSETS_DIR"
+          git add -A "$ASSETS_DIR"
         fi
         if git diff --cached --quiet; then
           echo "No changes to commit"

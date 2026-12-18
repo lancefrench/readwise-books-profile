@@ -262,6 +262,9 @@ func renderReadwiseSVGCards(books []readwise.Book, opts BookRenderOptions) strin
 	}
 	dirClean := strings.TrimRight(dir, "/")
 
+	// Remove stale card SVGs from previous runs so finished/removed books don't linger.
+	_ = RemoveMatchingFiles(dir, "card-*.svg")
+
 	items := make([]string, 0, len(books))
 	for _, b := range books {
 		var sess *readwise.Session

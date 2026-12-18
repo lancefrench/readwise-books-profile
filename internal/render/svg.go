@@ -108,3 +108,15 @@ func WriteSVGFile(dir, filename, content string) (string, error) {
 	}
 	return full, nil
 }
+
+// RemoveMatchingFiles removes files matching a glob pattern inside dir.
+func RemoveMatchingFiles(dir, pattern string) error {
+	matches, err := filepath.Glob(filepath.Join(dir, pattern))
+	if err != nil {
+		return err
+	}
+	for _, m := range matches {
+		_ = os.Remove(m)
+	}
+	return nil
+}
