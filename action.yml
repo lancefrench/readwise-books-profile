@@ -1,0 +1,131 @@
+name: Readwise Books Profile
+description: Update your GitHub profile README with your Readwise Books shelves, progress bars, and reading stats (pure Go, no Node.js).
+inputs:
+  token:
+    description: Readwise personal access token (recommended; enables progress bars, goals, and streaks)
+    required: false
+  public_token:
+    description: Readwise Books public feed token (read-only alternative; no progress bars or daily sessions)
+    required: false
+  profile_id:
+    description: Readwise Books profile ID (required when using public_token)
+    required: false
+  mode:
+    description: "books or stats"
+    required: false
+    default: "books"
+  shelf:
+    description: "Shelf to fetch: currently_reading, finished, want_to_read, paused, did_not_finish, interested"
+    required: false
+    default: "currently_reading"
+  list_id:
+    description: Optional custom list ID (personal token only)
+    required: false
+    default: ""
+  max_books:
+    description: Maximum number of books to display
+    required: false
+    default: "10"
+  layout:
+    description: "Rendering layout: list, table, or covers"
+    required: false
+    default: "list"
+  template:
+    description: Custom Markdown template for list layout
+    required: false
+    default: ""
+  sort_by:
+    description: "Sort directive, e.g. '>progress,<title' or '>finished_reading_at'"
+    required: false
+    default: ""
+  progress_bar:
+    description: Show Unicode progress bars
+    required: false
+    default: "true"
+  show_pages:
+    description: Show estimated current/total pages next to progress bar
+    required: false
+    default: "false"
+  show_rating:
+    description: Show personal star rating
+    required: false
+    default: "false"
+  show_review:
+    description: Show truncated personal review
+    required: false
+    default: "false"
+  show_covers:
+    description: Show book covers in table layout
+    required: false
+    default: "true"
+  show_sparkline:
+    description: Show 14-day reading sparkline in stats mode
+    required: false
+    default: "true"
+  readme_file_path:
+    description: Path to Markdown file to update
+    required: false
+    default: "./README.md"
+  comment_tag_name:
+    description: Comment marker name (<!-- TAG:START --> / <!-- TAG:END -->)
+    required: false
+    default: "READWISE-BOOKS"
+  commit_changes:
+    description: Automatically commit and push changes if the README was modified
+    required: false
+    default: "true"
+  commit_message:
+    description: Commit message when commit_changes is true
+    required: false
+    default: "Update reading list from Readwise Books"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+        cache: false
+
+    - name: Run readwise-books-profile
+      shell: bash
+      env:
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_PUBLIC_TOKEN: ${{ inputs.public_token }}
+        INPUT_PROFILE_ID: ${{ inputs.profile_id }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_SHELF: ${{ inputs.shelf }}
+        INPUT_LIST_ID: ${{ inputs.list_id }}
+        INPUT_MAX_BOOKS: ${{ inputs.max_books }}
+        INPUT_LAYOUT: ${{ inputs.layout }}
+        INPUT_TEMPLATE: ${{ inputs.template }}
+        INPUT_SORT_BY: ${{ inputs.sort_by }}
+        INPUT_PROGRESS_BAR: ${{ inputs.progress_bar }}
+        INPUT_SHOW_PAGES: ${{ inputs.show_pages }}
+        INPUT_SHOW_RATING: ${{ inputs.show_rating }}
+        INPUT_SHOW_REVIEW: ${{ inputs.show_review }}
+        INPUT_SHOW_COVERS: ${{ inputs.show_covers }}
+        INPUT_SHOW_SPARKLINE: ${{ inputs.show_sparkline }}
+        INPUT_README_FILE_PATH: ${{ inputs.readme_file_path }}
+        INPUT_COMMENT_TAG_NAME: ${{ inputs.comment_tag_name }}
+      run: |
+        (cd "${{ github.action_path }}" && go build -o "${RUNNER_TEMP}/readwise-books-profile" ./cmd/readwise-books-profile)
+        "${RUNNER_TEMP}/readwise-books-profile"
+
+    - name: Commit updated README
+      if: inputs.commit_changes == 'true'
+      shell: bash
+      env:
+        README_PATH: ${{ inputs.readme_file_path }}
+        COMMIT_MESSAGE: ${{ inputs.commit_message }}
+      run: |
+        if git diff --quiet -- "$README_PATH"; then
+          echo "No changes to $README_PATH"
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add "$README_PATH"
+        git commit -m "$COMMIT_MESSAGE"
+        git push
