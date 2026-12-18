@@ -174,8 +174,8 @@ func DemoStats(year int) (StatsSummary, []DayStats) {
 // to demonstrate the two-tone Readwise Books progress bar (prior progress + latest session delta).
 func DemoLatestSessions() map[int64]Session {
 	return map[int64]Session{
-		4815162: {ID: 9001, BookID: 4815162, PercentAtStart: ptr(0.59), PercentAtEnd: ptr(0.68)},
-		4815163: {ID: 9002, BookID: 4815163, PercentAtStart: ptr(0.28), PercentAtEnd: ptr(0.34)},
-		4815164: {ID: 9003, BookID: 4815164, PercentAtStart: ptr(0.08), PercentAtEnd: ptr(0.15)},
+		4815162: {ID: 9001, BookID: 4815162, TotalTimeSeconds: ptr(3900), PercentAtStart: ptr(0.59), PercentAtEnd: ptr(0.68)},
+		4815163: {ID: 9002, BookID: 4815163, TotalTimeSeconds: ptr(2100), PercentAtStart: ptr(0.28), PercentAtEnd: ptr(0.34)},
+		4815164: {ID: 9003, BookID: 4815164, TotalTimeSeconds: ptr(1500), PercentAtStart: ptr(0.08), PercentAtEnd: ptr(0.15)},
 	}
 }

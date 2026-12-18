@@ -54,6 +54,8 @@ func RenderBooks(books []readwise.Book, opts BookRenderOptions) string {
 	}
 
 	switch strings.ToLower(opts.Layout) {
+	case "readwise-cards", "svg-cards":
+		return renderReadwiseSVGCards(copied, opts)
 	case "cards":
 		return renderCards(copied, opts)
 	case "table":
@@ -251,6 +253,44 @@ func renderTable(books []readwise.Book, opts BookRenderOptions) string {
 	}
 
 	return strings.TrimRight(sb.String(), "\n")
+}
+
+func renderReadwiseSVGCards(books []readwise.Book, opts BookRenderOptions) string {
+	dir := opts.AssetsDir
+	if dir == "" {
+		dir = ".github/readwise-assets"
+	}
+	dirClean := strings.TrimRight(dir, "/")
+
+	items := make([]string, 0, len(books))
+	for _, b := range books {
+		var sess *readwise.Session
+		if s, ok := opts.LatestSessions[b.ID]; ok {
+			sc := s
+			sess = &sc
+		}
+		coverData := FetchCoverDataURI(b.DisplayCoverURL())
+
+		lightFile := fmt.Sprintf("card-%d-light.svg", b.ID)
+		darkFile := fmt.Sprintf("card-%d-dark.svg", b.ID)
+		_, _ = WriteSVGFile(dir, lightFile, RenderBookCardSVG(b, sess, coverData, CardThemeLight))
+		_, _ = WriteSVGFile(dir, darkFile, RenderBookCardSVG(b, sess, coverData, CardThemeDark))
+
+		alt := html.EscapeString(b.DisplayTitle())
+		if author := b.DisplayAuthor(); author != "" {
+			alt = html.EscapeString(b.DisplayTitle() + " by " + author)
+		}
+
+		pic := fmt.Sprintf(`<picture><source media="(prefers-color-scheme: dark)" srcset="%s/%s"><img alt="%s" src="%s/%s" width="415"></picture>`,
+			dirClean, darkFile, alt, dirClean, lightFile)
+
+		if storeURL := b.DisplayURL(); storeURL != "" {
+			items = append(items, fmt.Sprintf(`<a href="%s">%s</a>`, html.EscapeString(storeURL), pic))
+		} else {
+			items = append(items, pic)
+		}
+	}
+	return strings.Join(items, "\n")
 }
 
 func renderCards(books []readwise.Book, opts BookRenderOptions) string {

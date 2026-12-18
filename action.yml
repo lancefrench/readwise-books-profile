@@ -27,9 +27,9 @@ inputs:
     required: false
     default: "10"
   layout:
-    description: "Rendering layout: cards, list, table, or covers"
+    description: "Rendering layout: readwise-cards, cards, list, table, or covers"
     required: false
-    default: "cards"
+    default: "readwise-cards"
   template:
     description: Custom Markdown template for list layout
     required: false
