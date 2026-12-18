@@ -254,31 +254,25 @@ func renderTable(books []readwise.Book, opts BookRenderOptions) string {
 }
 
 func renderCards(books []readwise.Book, opts BookRenderOptions) string {
-	var sb strings.Builder
-	sb.WriteString("<table>\n")
+	blocks := make([]string, 0, len(books))
 	for _, b := range books {
 		cover := b.DisplayCoverURL()
 		titleEsc := html.EscapeString(b.DisplayTitle())
 		storeURL := b.DisplayURL()
 
-		sb.WriteString("  <tr>\n")
-		// Cover cell
-		sb.WriteString(`    <td width="60" align="center" valign="middle">`)
-		var coverHTML string
+		var sb strings.Builder
+		sb.WriteString("<p>\n")
 		if cover != "" {
-			coverHTML = fmt.Sprintf(`<img src="%s" alt="%s" width="44" />`, html.EscapeString(cover), titleEsc)
-		} else {
-			coverHTML = "📖"
+			img := fmt.Sprintf(`<img src="%s" alt="%s" width="42" align="left" />`, html.EscapeString(cover), titleEsc)
+			if storeURL != "" {
+				sb.WriteString(fmt.Sprintf(`  <a href="%s">%s</a>`, html.EscapeString(storeURL), img))
+			} else {
+				sb.WriteString("  " + img)
+			}
+			sb.WriteString("\n")
 		}
-		if storeURL != "" {
-			sb.WriteString(fmt.Sprintf(`<a href="%s">%s</a>`, html.EscapeString(storeURL), coverHTML))
-		} else {
-			sb.WriteString(coverHTML)
-		}
-		sb.WriteString("</td>\n")
 
-		// Details + progress cell
-		sb.WriteString(`    <td valign="middle">`)
+		sb.WriteString("  ")
 		if storeURL != "" {
 			sb.WriteString(fmt.Sprintf(`<a href="%s"><b>%s</b></a>`, html.EscapeString(storeURL), titleEsc))
 		} else {
@@ -296,18 +290,21 @@ func renderCards(books []readwise.Book, opts BookRenderOptions) string {
 			meta = append(meta, fmt.Sprintf("⭐️ %s/5", FormatRating(*b.Rating)))
 		}
 		if len(meta) > 0 {
-			sb.WriteString("<br/>")
+			sb.WriteString("<br/>\n  ")
 			sb.WriteString(strings.Join(meta, " · "))
 		}
 		if opts.ShowReview && b.Review != nil && strings.TrimSpace(*b.Review) != "" {
-			sb.WriteString("<br/><sub>")
+			sb.WriteString("<br/>\n  <sub>")
 			sb.WriteString(html.EscapeString(Truncate(*b.Review, opts.ReviewMaxLen)))
 			sb.WriteString("</sub>")
 		}
-		sb.WriteString("</td>\n  </tr>\n")
+		sb.WriteString("\n</p>")
+		if cover != "" {
+			sb.WriteString("\n<br clear=\"left\"/>")
+		}
+		blocks = append(blocks, sb.String())
 	}
-	sb.WriteString("</table>")
-	return sb.String()
+	return strings.Join(blocks, "\n\n")
 }
 
 func renderCovers(books []readwise.Book, opts BookRenderOptions) string {
