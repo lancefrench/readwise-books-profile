@@ -15,6 +15,8 @@ type BookRenderOptions struct {
 	MaxBooks      int
 	SortBy        string
 	ProgressBar   bool
+	ProgressStyle string // "svg-pill", "svg-badge", "line", "blocks", "text"
+	AssetsDir     string // Directory where SVG assets are written (relative to repo root)
 	BarWidth      int
 	ShowPages     bool
 	ShowRating    bool
@@ -84,13 +86,7 @@ func formatDefaultListItem(b readwise.Book, opts BookRenderOptions) string {
 
 	var extras []string
 	if opts.ProgressBar && b.Progress != nil {
-		bar := fmt.Sprintf("`%s` %s", ProgressBar(*b.Progress, opts.BarWidth), FormatPercent(*b.Progress))
-		if opts.ShowPages {
-			if pages := FormatPages(b); pages != "" {
-				bar += fmt.Sprintf(" (%s)", pages)
-			}
-		}
-		extras = append(extras, bar)
+		extras = append(extras, formatProgressInline(b, opts))
 	}
 	if opts.ShowRating && b.Rating != nil {
 		extras = append(extras, fmt.Sprintf("⭐️ %s/5", FormatRating(*b.Rating)))
@@ -107,6 +103,49 @@ func formatDefaultListItem(b readwise.Book, opts BookRenderOptions) string {
 	}
 
 	return sb.String()
+}
+
+func formatProgressInline(b readwise.Book, opts BookRenderOptions) string {
+	frac := *b.Progress
+	pct := FormatPercent(frac)
+	pctInt := strings.TrimSuffix(pct, "%")
+	style := strings.ToLower(strings.TrimSpace(opts.ProgressStyle))
+	if style == "" {
+		style = "line"
+	}
+
+	var bar string
+	switch style {
+	case "svg-pill":
+		dir := opts.AssetsDir
+		if dir == "" {
+			dir = ".github/readwise-assets"
+		}
+		filename := fmt.Sprintf("progress-pill-%s.svg", pctInt)
+		_, _ = WriteSVGFile(dir, filename, ProgressBarSVG(frac, true))
+		bar = fmt.Sprintf(`<img src="%s/%s" alt="%s" align="absmiddle" />`, strings.TrimRight(dir, "/"), filename, pct)
+	case "svg-badge":
+		dir := opts.AssetsDir
+		if dir == "" {
+			dir = ".github/readwise-assets"
+		}
+		filename := fmt.Sprintf("progress-badge-%s.svg", pctInt)
+		_, _ = WriteSVGFile(dir, filename, ProgressBadgeSVG(frac))
+		bar = fmt.Sprintf(`<img src="%s/%s" alt="%s" align="absmiddle" />`, strings.TrimRight(dir, "/"), filename, pct)
+	case "text":
+		bar = pct
+	case "blocks":
+		bar = fmt.Sprintf("`%s` %s", ProgressBarStyled(frac, opts.BarWidth, "blocks"), pct)
+	default: // "line"
+		bar = fmt.Sprintf("%s %s", ProgressBarStyled(frac, opts.BarWidth, "line"), pct)
+	}
+
+	if opts.ShowPages {
+		if pages := FormatPages(b); pages != "" {
+			bar += fmt.Sprintf(" (%s)", pages)
+		}
+	}
+	return bar
 }
 
 func applyTemplate(tmpl string, b readwise.Book, opts BookRenderOptions) string {

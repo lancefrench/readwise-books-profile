@@ -39,9 +39,17 @@ inputs:
     required: false
     default: ""
   progress_bar:
-    description: Show Unicode progress bars
+    description: Show progress bars
     required: false
     default: "true"
+  progress_style:
+    description: "Progress bar style: svg-pill, svg-badge, line, blocks, text"
+    required: false
+    default: "svg-pill"
+  assets_dir:
+    description: Directory where generated SVG progress bar assets are saved
+    required: false
+    default: ".github/readwise-assets"
   show_pages:
     description: Show estimated current/total pages next to progress bar
     required: false
@@ -102,6 +110,8 @@ runs:
         INPUT_TEMPLATE: ${{ inputs.template }}
         INPUT_SORT_BY: ${{ inputs.sort_by }}
         INPUT_PROGRESS_BAR: ${{ inputs.progress_bar }}
+        INPUT_PROGRESS_STYLE: ${{ inputs.progress_style }}
+        INPUT_ASSETS_DIR: ${{ inputs.assets_dir }}
         INPUT_SHOW_PAGES: ${{ inputs.show_pages }}
         INPUT_SHOW_RATING: ${{ inputs.show_rating }}
         INPUT_SHOW_REVIEW: ${{ inputs.show_review }}
@@ -118,14 +128,18 @@ runs:
       shell: bash
       env:
         README_PATH: ${{ inputs.readme_file_path }}
+        ASSETS_DIR: ${{ inputs.assets_dir }}
         COMMIT_MESSAGE: ${{ inputs.commit_message }}
       run: |
-        if git diff --quiet -- "$README_PATH"; then
-          echo "No changes to $README_PATH"
+        git add "$README_PATH"
+        if [ -d "$ASSETS_DIR" ]; then
+          git add "$ASSETS_DIR"
+        fi
+        if git diff --cached --quiet; then
+          echo "No changes to commit"
           exit 0
         fi
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        git add "$README_PATH"
         git commit -m "$COMMIT_MESSAGE"
         git push

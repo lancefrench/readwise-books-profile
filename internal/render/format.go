@@ -12,12 +12,22 @@ import (
 
 // ProgressBar renders a Unicode progress bar for a fraction in [0, 1].
 func ProgressBar(fraction float64, width int) string {
+	return ProgressBarStyled(fraction, width, "blocks")
+}
+
+// ProgressBarStyled renders a Unicode progress bar in the given style ("blocks" or "line").
+func ProgressBarStyled(fraction float64, width int, style string) string {
 	if width <= 0 {
 		width = 10
 	}
 	clamped := math.Max(0, math.Min(1, fraction))
 	filled := int(math.Round(clamped * float64(width)))
-	return strings.Repeat("▓", filled) + strings.Repeat("░", width-filled)
+	switch style {
+	case "line":
+		return strings.Repeat("━", filled) + strings.Repeat("─", width-filled)
+	default:
+		return strings.Repeat("▓", filled) + strings.Repeat("░", width-filled)
+	}
 }
 
 // FormatPercent formats a [0, 1] fraction as an integer percentage like "68%".
