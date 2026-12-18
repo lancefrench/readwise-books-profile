@@ -54,6 +54,8 @@ func RenderBooks(books []readwise.Book, opts BookRenderOptions) string {
 	}
 
 	switch strings.ToLower(opts.Layout) {
+	case "cards":
+		return renderCards(copied, opts)
 	case "table":
 		return renderTable(copied, opts)
 	case "covers":
@@ -231,13 +233,7 @@ func renderTable(books []readwise.Book, opts BookRenderOptions) string {
 
 		if opts.ProgressBar {
 			if b.Progress != nil {
-				cell := fmt.Sprintf("`%s` %s", ProgressBar(*b.Progress, opts.BarWidth), FormatPercent(*b.Progress))
-				if opts.ShowPages {
-					if pages := FormatPages(b); pages != "" {
-						cell += fmt.Sprintf("<br/><sub>%s</sub>", pages)
-					}
-				}
-				cols = append(cols, cell)
+				cols = append(cols, formatProgressInline(b, opts))
 			} else {
 				cols = append(cols, "—")
 			}
@@ -255,6 +251,63 @@ func renderTable(books []readwise.Book, opts BookRenderOptions) string {
 	}
 
 	return strings.TrimRight(sb.String(), "\n")
+}
+
+func renderCards(books []readwise.Book, opts BookRenderOptions) string {
+	var sb strings.Builder
+	sb.WriteString("<table>\n")
+	for _, b := range books {
+		cover := b.DisplayCoverURL()
+		titleEsc := html.EscapeString(b.DisplayTitle())
+		storeURL := b.DisplayURL()
+
+		sb.WriteString("  <tr>\n")
+		// Cover cell
+		sb.WriteString(`    <td width="60" align="center" valign="middle">`)
+		var coverHTML string
+		if cover != "" {
+			coverHTML = fmt.Sprintf(`<img src="%s" alt="%s" width="44" />`, html.EscapeString(cover), titleEsc)
+		} else {
+			coverHTML = "📖"
+		}
+		if storeURL != "" {
+			sb.WriteString(fmt.Sprintf(`<a href="%s">%s</a>`, html.EscapeString(storeURL), coverHTML))
+		} else {
+			sb.WriteString(coverHTML)
+		}
+		sb.WriteString("</td>\n")
+
+		// Details + progress cell
+		sb.WriteString(`    <td valign="middle">`)
+		if storeURL != "" {
+			sb.WriteString(fmt.Sprintf(`<a href="%s"><b>%s</b></a>`, html.EscapeString(storeURL), titleEsc))
+		} else {
+			sb.WriteString(fmt.Sprintf(`<b>%s</b>`, titleEsc))
+		}
+		if author := b.DisplayAuthor(); author != "" {
+			sb.WriteString(fmt.Sprintf(` <sub>by %s</sub>`, html.EscapeString(author)))
+		}
+
+		var meta []string
+		if opts.ProgressBar && b.Progress != nil {
+			meta = append(meta, formatProgressInline(b, opts))
+		}
+		if opts.ShowRating && b.Rating != nil {
+			meta = append(meta, fmt.Sprintf("⭐️ %s/5", FormatRating(*b.Rating)))
+		}
+		if len(meta) > 0 {
+			sb.WriteString("<br/>")
+			sb.WriteString(strings.Join(meta, " · "))
+		}
+		if opts.ShowReview && b.Review != nil && strings.TrimSpace(*b.Review) != "" {
+			sb.WriteString("<br/><sub>")
+			sb.WriteString(html.EscapeString(Truncate(*b.Review, opts.ReviewMaxLen)))
+			sb.WriteString("</sub>")
+		}
+		sb.WriteString("</td>\n  </tr>\n")
+	}
+	sb.WriteString("</table>")
+	return sb.String()
 }
 
 func renderCovers(books []readwise.Book, opts BookRenderOptions) string {
