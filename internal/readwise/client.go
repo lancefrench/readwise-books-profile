@@ -206,6 +206,7 @@ func (c *Client) GetSessionsByDay(ctx context.Context, from, to string) ([]DaySt
 }
 
 // LatestSessionByBook returns the most recent session per book ID (personal token only).
+// Follows cursor pagination until every requested book ID has a session or pages are exhausted.
 func (c *Client) LatestSessionByBook(ctx context.Context, bookIDs []int64) (map[int64]Session, error) {
 	if c.authMode != AuthPersonalToken {
 		return nil, errors.New("sessions require a personal access token")
@@ -215,24 +216,39 @@ func (c *Client) LatestSessionByBook(ctx context.Context, bookIDs []int64) (map[
 		return out, nil
 	}
 
+	wanted := make(map[int64]struct{}, len(bookIDs))
 	parts := make([]string, 0, len(bookIDs))
 	for _, id := range bookIDs {
+		if _, dup := wanted[id]; dup {
+			continue
+		}
+		wanted[id] = struct{}{}
 		parts = append(parts, strconv.FormatInt(id, 10))
 	}
+
 	q := url.Values{}
 	q.Set("book_ids", strings.Join(parts, ","))
 	q.Set("order", "-started_at")
 	q.Set("limit", "100")
 
-	endpoint := fmt.Sprintf("%s/sessions?%s", c.baseURL, q.Encode())
-	var resp SessionListResponse
-	if err := c.getJSON(ctx, endpoint, &resp); err != nil {
-		return nil, err
-	}
-	for _, s := range resp.Results {
-		if _, exists := out[s.BookID]; !exists {
-			out[s.BookID] = s
+	nextURL := fmt.Sprintf("%s/sessions?%s", c.baseURL, q.Encode())
+	for nextURL != "" && len(out) < len(wanted) {
+		var resp SessionListResponse
+		if err := c.getJSON(ctx, nextURL, &resp); err != nil {
+			return nil, err
 		}
+		for _, s := range resp.Results {
+			if _, ok := wanted[s.BookID]; !ok {
+				continue
+			}
+			if _, exists := out[s.BookID]; !exists {
+				out[s.BookID] = s
+			}
+		}
+		if resp.Next == nil || *resp.Next == "" {
+			break
+		}
+		nextURL = *resp.Next
 	}
 	return out, nil
 }

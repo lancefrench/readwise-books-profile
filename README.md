@@ -2,8 +2,8 @@
 
 Automatically update your GitHub profile `README.md` with what you're currently reading (or recently finished) from the [Readwise Books API v1](https://readwise.io/books_api) — written in pure **Go** with zero third-party or Node.js dependencies.
 
-<a href="https://readwise.io/books/9780670024964/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/preview/card-4815162-dark.svg"><img alt="Mastery by Robert Greene" src="assets/preview/card-4815162-light.svg" width="415"></picture></a>
-<a href="https://readwise.io/books/9781668032152/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/preview/card-4815163-dark.svg"><img alt="Protocols by Andrew D. Huberman" src="assets/preview/card-4815163-light.svg" width="415"></picture></a>
+<a href="https://readwise.io/books/9780670024964/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/preview/preview-card-4815162-dark.svg"><img alt="Mastery by Robert Greene" src="assets/preview/preview-card-4815162-light.svg" width="415"></picture></a>
+<a href="https://readwise.io/books/9781668032152/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/preview/preview-card-4815163-dark.svg"><img alt="Protocols by Andrew D. Huberman" src="assets/preview/preview-card-4815163-light.svg" width="415"></picture></a>
 
 See [`PREVIEW.md`](./PREVIEW.md) for all layouts (Readwise-style SVG cards, borderless covers, Markdown table, classic list, recently finished, and annual reading stats).
 

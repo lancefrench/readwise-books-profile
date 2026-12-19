@@ -15,13 +15,19 @@ func TestListBooksPersonalPaginationAndPrivacy(t *testing.T) {
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		n := calls.Add(1)
 		if got := r.Header.Get("Authorization"); got != "Token secret-pat" {
-			t.Fatalf("expected Authorization header, got %q", got)
+			t.Errorf("expected Authorization header, got %q", got)
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
 		}
 		if r.URL.Path != "/books" {
-			t.Fatalf("unexpected path %q", r.URL.Path)
+			t.Errorf("unexpected path %q", r.URL.Path)
+			http.NotFound(w, r)
+			return
 		}
 		if r.URL.Query().Get("is_private") != "false" {
-			t.Fatalf("expected is_private=false, got %q", r.URL.Query().Get("is_private"))
+			t.Errorf("expected is_private=false, got %q", r.URL.Query().Get("is_private"))
+			http.Error(w, "missing is_private", http.StatusBadRequest)
+			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -58,13 +64,19 @@ func TestListBooksPersonalPaginationAndPrivacy(t *testing.T) {
 func TestListBooksPublicTokenHeader(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got := r.Header.Get("Books-Public-Token"); got != "bwpub_abc" {
-			t.Fatalf("expected Books-Public-Token header, got %q", got)
+			t.Errorf("expected Books-Public-Token header, got %q", got)
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
 		}
 		if got := r.Header.Get("Authorization"); got != "" {
-			t.Fatalf("did not expect Authorization header on public feed, got %q", got)
+			t.Errorf("did not expect Authorization header on public feed, got %q", got)
+			http.Error(w, "bad auth", http.StatusBadRequest)
+			return
 		}
 		if r.URL.Path != "/public/4815/books" {
-			t.Fatalf("unexpected path %q", r.URL.Path)
+			t.Errorf("unexpected path %q", r.URL.Path)
+			http.NotFound(w, r)
+			return
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(BookListResponse{
@@ -83,6 +95,49 @@ func TestListBooksPublicTokenHeader(t *testing.T) {
 	}
 	if len(books) != 1 || books[0].ID != 99 {
 		t.Fatalf("unexpected books: %+v", books)
+	}
+}
+
+func TestLatestSessionByBookFollowsPagination(t *testing.T) {
+	var calls atomic.Int32
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := calls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		if n == 1 {
+			next := srv.URL + "/sessions?cursor=p2"
+			_ = json.NewEncoder(w).Encode(SessionListResponse{
+				Results: []Session{
+					{ID: 101, BookID: 10, PercentAtStart: ptr(0.2), PercentAtEnd: ptr(0.3)},
+					{ID: 100, BookID: 10, PercentAtStart: ptr(0.1), PercentAtEnd: ptr(0.2)},
+				},
+				Next: &next,
+			})
+			return
+		}
+		next := srv.URL + "/sessions?cursor=p3"
+		_ = json.NewEncoder(w).Encode(SessionListResponse{
+			Results: []Session{
+				{ID: 201, BookID: 20, PercentAtStart: ptr(0.5), PercentAtEnd: ptr(0.6)},
+			},
+			Next: &next, // Should stop early because both 10 and 20 are now resolved.
+		})
+	}))
+	defer srv.Close()
+
+	client := NewPersonalClient("secret", WithBaseURL(srv.URL))
+	sessions, err := client.LatestSessionByBook(context.Background(), []int64{10, 20})
+	if err != nil {
+		t.Fatalf("LatestSessionByBook error: %v", err)
+	}
+	if len(sessions) != 2 {
+		t.Fatalf("expected 2 sessions, got %d", len(sessions))
+	}
+	if sessions[10].ID != 101 || sessions[20].ID != 201 {
+		t.Fatalf("unexpected sessions: %+v", sessions)
+	}
+	if calls.Load() != 2 {
+		t.Fatalf("expected early stop at 2 pages, got %d calls", calls.Load())
 	}
 }
 

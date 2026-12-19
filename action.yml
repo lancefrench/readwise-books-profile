@@ -10,6 +10,10 @@ inputs:
   profile_id:
     description: Readwise Books profile ID (required when using public_token)
     required: false
+  demo:
+    description: Use built-in demo data (no Readwise token required)
+    required: false
+    default: "false"
   mode:
     description: "books or stats"
     required: false
@@ -46,6 +50,10 @@ inputs:
     description: "Progress bar style: svg-pill, svg-badge, line, blocks, text"
     required: false
     default: "svg-pill"
+  bar_width:
+    description: Width of Unicode progress bars
+    required: false
+    default: "10"
   assets_dir:
     description: Directory where generated SVG progress bar assets are saved
     required: false
@@ -67,9 +75,17 @@ inputs:
     required: false
     default: "true"
   show_sparkline:
-    description: Show 14-day reading sparkline in stats mode
+    description: Show reading sparkline in stats mode
     required: false
     default: "true"
+  sparkline_days:
+    description: Number of days in reading sparkline
+    required: false
+    default: "14"
+  year:
+    description: Year for stats mode (0 for all_time; defaults to current year)
+    required: false
+    default: ""
   readme_file_path:
     description: Path to Markdown file to update
     required: false
@@ -91,7 +107,7 @@ runs:
   using: composite
   steps:
     - name: Set up Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
       with:
         go-version-file: ${{ github.action_path }}/go.mod
         cache: false
@@ -102,6 +118,7 @@ runs:
         INPUT_TOKEN: ${{ inputs.token }}
         INPUT_PUBLIC_TOKEN: ${{ inputs.public_token }}
         INPUT_PROFILE_ID: ${{ inputs.profile_id }}
+        INPUT_DEMO: ${{ inputs.demo }}
         INPUT_MODE: ${{ inputs.mode }}
         INPUT_SHELF: ${{ inputs.shelf }}
         INPUT_LIST_ID: ${{ inputs.list_id }}
@@ -111,12 +128,15 @@ runs:
         INPUT_SORT_BY: ${{ inputs.sort_by }}
         INPUT_PROGRESS_BAR: ${{ inputs.progress_bar }}
         INPUT_PROGRESS_STYLE: ${{ inputs.progress_style }}
+        INPUT_BAR_WIDTH: ${{ inputs.bar_width }}
         INPUT_ASSETS_DIR: ${{ inputs.assets_dir }}
         INPUT_SHOW_PAGES: ${{ inputs.show_pages }}
         INPUT_SHOW_RATING: ${{ inputs.show_rating }}
         INPUT_SHOW_REVIEW: ${{ inputs.show_review }}
         INPUT_SHOW_COVERS: ${{ inputs.show_covers }}
         INPUT_SHOW_SPARKLINE: ${{ inputs.show_sparkline }}
+        INPUT_SPARKLINE_DAYS: ${{ inputs.sparkline_days }}
+        INPUT_YEAR: ${{ inputs.year }}
         INPUT_README_FILE_PATH: ${{ inputs.readme_file_path }}
         INPUT_COMMENT_TAG_NAME: ${{ inputs.comment_tag_name }}
       run: |

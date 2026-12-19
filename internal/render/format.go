@@ -87,25 +87,59 @@ func FormatDuration(seconds int) string {
 	return fmt.Sprintf("%dm", mins)
 }
 
-// CurrentStreak returns the number of consecutive days with reading sessions ending at the latest day.
-// If the latest day has 0 sessions, it checks whether yesterday ended an active streak.
+// CurrentStreak returns the number of consecutive calendar days with reading sessions ending at the latest day.
 func CurrentStreak(days []readwise.DayStats) int {
+	streak, _ := CurrentStreakWithStatus(days)
+	return streak
+}
+
+// CurrentStreakWithStatus sorts days by Date, checks consecutive calendar dates, and reports
+// whether the streak reached the very first day in the provided window (truncated == true).
+func CurrentStreakWithStatus(days []readwise.DayStats) (int, bool) {
 	if len(days) == 0 {
-		return 0
+		return 0, false
 	}
-	i := len(days) - 1
-	if days[i].SessionCount == 0 && i > 0 && days[i-1].SessionCount > 0 {
-		i--
-	}
-	streak := 0
-	for ; i >= 0; i-- {
-		if days[i].SessionCount > 0 {
-			streak++
+	sorted := make([]readwise.DayStats, len(days))
+	copy(sorted, days)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		return sorted[i].Date < sorted[j].Date
+	})
+
+	i := len(sorted) - 1
+	if sorted[i].SessionCount == 0 && i > 0 && sorted[i-1].SessionCount > 0 {
+		// Allow today to have 0 sessions so far if yesterday was consecutive.
+		if isConsecutiveDate(sorted[i-1].Date, sorted[i].Date) {
+			i--
 		} else {
-			break
+			return 0, false
 		}
 	}
-	return streak
+	if sorted[i].SessionCount <= 0 {
+		return 0, false
+	}
+
+	streak := 1
+	for i > 0 {
+		if sorted[i-1].SessionCount <= 0 {
+			break
+		}
+		if !isConsecutiveDate(sorted[i-1].Date, sorted[i].Date) {
+			break
+		}
+		streak++
+		i--
+	}
+	truncated := i == 0 && len(sorted) > 1
+	return streak, truncated
+}
+
+func isConsecutiveDate(prevDate, nextDate string) bool {
+	p, err1 := time.Parse("2006-01-02", prevDate)
+	n, err2 := time.Parse("2006-01-02", nextDate)
+	if err1 != nil || err2 != nil {
+		return true
+	}
+	return p.AddDate(0, 0, 1).Equal(n)
 }
 
 // Sparkline renders daily reading time as a Unicode sparkline (e.g. "▃·▅▂··▄▆▃▅█▆▃▅").

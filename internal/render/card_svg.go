@@ -1,14 +1,10 @@
 package render
 
 import (
-	"encoding/base64"
 	"fmt"
 	"html"
-	"io"
 	"math"
-	"net/http"
 	"strings"
-	"time"
 
 	"github.com/lancefrench/readwise-books-profile/internal/readwise"
 )
@@ -27,6 +23,13 @@ type CardTheme struct {
 	BaseOrange    string
 	AccentOrange  string
 	CoverFallback string
+}
+
+// CardOptions controls which optional metadata fields are rendered on an SVG card.
+type CardOptions struct {
+	ShowProgress bool
+	ShowPages    bool
+	ShowRating   bool
 }
 
 var (
@@ -66,47 +69,10 @@ type cardStat struct {
 	Label string
 }
 
-// FetchCoverDataURI fetches a cover image URL and returns a base64 data URI for SVG embedding.
-// Returns empty string on failure so the card falls back cleanly.
-func FetchCoverDataURI(rawURL string) string {
-	if rawURL == "" {
-		return ""
-	}
-	hc := &http.Client{Timeout: 10 * time.Second}
-	req, err := http.NewRequest(http.MethodGet, rawURL, nil)
-	if err != nil {
-		return ""
-	}
-	req.Header.Set("User-Agent", "readwise-books-profile/0.1")
-	resp, err := hc.Do(req)
-	if err != nil {
-		return ""
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return ""
-	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
-	if err != nil || len(data) == 0 {
-		return ""
-	}
-	ct := resp.Header.Get("Content-Type")
-	if ct == "" {
-		ct = http.DetectContentType(data)
-	}
-	if semi := strings.Index(ct, ";"); semi != -1 {
-		ct = strings.TrimSpace(ct[:semi])
-	}
-	if !strings.HasPrefix(ct, "image/") {
-		return ""
-	}
-	return fmt.Sprintf("data:%s;base64,%s", ct, base64.StdEncoding.EncodeToString(data))
-}
-
 // RenderBookCardSVG renders a compact, self-contained Readwise Books-styled SVG card for a single book.
 // Sized to fit cleanly on a GitHub profile README (1-up or 2-up) without burying the commit graph.
-func RenderBookCardSVG(b readwise.Book, session *readwise.Session, coverDataURI string, theme CardTheme) string {
-	hasProgress := b.Progress != nil
+func RenderBookCardSVG(b readwise.Book, session *readwise.Session, coverDataURI string, theme CardTheme, opts CardOptions) string {
+	hasProgress := opts.ShowProgress && b.Progress != nil
 	width := 415
 	height := 122
 	if !hasProgress {
@@ -116,7 +82,7 @@ func RenderBookCardSVG(b readwise.Book, session *readwise.Session, coverDataURI 
 	title := html.EscapeString(Truncate(b.DisplayTitle(), 35))
 	author := html.EscapeString(Truncate(b.DisplayAuthor(), 42))
 
-	stats := buildCardStats(b, session)
+	stats := buildCardStats(b, session, opts)
 
 	var sb strings.Builder
 	fmt.Fprintf(&sb, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="%s">`,
@@ -148,12 +114,9 @@ func RenderBookCardSVG(b readwise.Book, session *readwise.Session, coverDataURI 
 			theme.MutedColor, fontStack, author)
 	}
 
-	// Stats row (matching Readwise Books icon + bold value + muted caption).
+	// Stats row (up to 3 clean columns matching Readwise Books icon + bold value + muted caption).
 	colX := 72
 	colStep := 108
-	if len(stats) >= 4 {
-		colStep = 82
-	}
 	for i, st := range stats {
 		if i >= 3 {
 			break
@@ -169,65 +132,54 @@ func RenderBookCardSVG(b readwise.Book, session *readwise.Session, coverDataURI 
 
 	// Full-width Readwise Books two-tone orange pill progress bar at the bottom.
 	if hasProgress {
-		clamped := math.Max(0, math.Min(1, *b.Progress))
-		pct := int(math.Round(clamped * 100))
 		barX := 14.0
 		barY := 98.0
 		barW := 348.0
 		barH := 8.0
 
-		fmt.Fprintf(&sb, `  <rect x="%.0f" y="%.0f" width="%.0f" height="%.0f" rx="4" fill="%s"/>`+"\n",
-			barX, barY, barW, barH, theme.TrackColor)
-
-		totalFill := math.Round(clamped*barW*10) / 10
-		if pct > 0 && totalFill < barH {
-			totalFill = barH
-		}
-
 		var sessionStart *float64
 		if session != nil && session.PercentAtStart != nil {
 			sessionStart = session.PercentAtStart
 		}
-		hasDelta := sessionStart != nil && *sessionStart >= 0 && *sessionStart < clamped
-		if hasDelta {
-			startClamped := math.Max(0, math.Min(clamped, *sessionStart))
-			deltaStartX := math.Round((barX+startClamped*barW)*10) / 10
-			deltaW := math.Round(((barX + totalFill) - deltaStartX)*10) / 10
-			if deltaW < barH {
-				deltaW = barH
-				if deltaStartX+deltaW > barX+barW {
-					deltaStartX = barX + barW - deltaW
-				}
-				if barX+totalFill < deltaStartX+deltaW {
-					totalFill = (deltaStartX + deltaW) - barX
-				}
-			}
+		g := ComputeProgressGeometry(*b.Progress, sessionStart, barX, barW, barH)
+
+		fmt.Fprintf(&sb, `  <rect x="%.0f" y="%.0f" width="%.0f" height="%.0f" rx="4" fill="%s"/>`+"\n",
+			barX, barY, barW, barH, theme.TrackColor)
+
+		if g.HasDelta {
 			fmt.Fprintf(&sb, `  <rect x="%.0f" y="%.0f" width="%.1f" height="%.0f" rx="4" fill="%s"/>`+"\n",
-				barX, barY, totalFill, barH, theme.BaseOrange)
+				barX, barY, g.TotalWidth, barH, theme.BaseOrange)
 			fmt.Fprintf(&sb, `  <rect x="%.1f" y="%.0f" width="%.1f" height="%.0f" rx="4" fill="%s"/>`+"\n",
-				deltaStartX, barY, deltaW, barH, theme.AccentOrange)
-		} else if totalFill > 0 {
+				g.DeltaX, barY, g.DeltaWidth, barH, theme.AccentOrange)
+		} else if g.TotalWidth > 0 {
 			fmt.Fprintf(&sb, `  <rect x="%.0f" y="%.0f" width="%.1f" height="%.0f" rx="4" fill="%s"/>`+"\n",
-				barX, barY, totalFill, barH, theme.AccentOrange)
+				barX, barY, g.TotalWidth, barH, theme.AccentOrange)
 		}
 
 		fmt.Fprintf(&sb, `  <text x="401" y="106" text-anchor="end" fill="%s" font-family="%s" font-size="11.5" font-weight="500">%d%%</text>`+"\n",
-			theme.MutedColor, fontStack, pct)
+			theme.MutedColor, fontStack, g.Percent)
 	}
 
 	sb.WriteString("</svg>\n")
 	return sb.String()
 }
 
-func buildCardStats(b readwise.Book, session *readwise.Session) []cardStat {
+func buildCardStats(b readwise.Book, session *readwise.Session, opts CardOptions) []cardStat {
 	var stats []cardStat
 
-	if total := b.TotalPages(); total > 0 {
-		if b.Progress != nil {
-			cur := int(math.Round(math.Max(0, math.Min(1, *b.Progress)) * float64(total)))
-			stats = append(stats, cardStat{Icon: "pages", Value: fmt.Sprintf("%d / %d", cur, total), Label: "Pages"})
-		} else {
-			stats = append(stats, cardStat{Icon: "pages", Value: fmt.Sprintf("%d", total), Label: "Pages"})
+	// Prioritize rating first when explicitly requested so it is never crowded out.
+	if opts.ShowRating && b.Rating != nil {
+		stats = append(stats, cardStat{Icon: "rating", Value: fmt.Sprintf("%s / 5", FormatRating(*b.Rating)), Label: "Rating"})
+	}
+
+	if opts.ShowPages {
+		if total := b.TotalPages(); total > 0 {
+			if opts.ShowProgress && b.Progress != nil {
+				cur := int(math.Round(math.Max(0, math.Min(1, *b.Progress)) * float64(total)))
+				stats = append(stats, cardStat{Icon: "pages", Value: fmt.Sprintf("%d / %d", cur, total), Label: "Pages"})
+			} else {
+				stats = append(stats, cardStat{Icon: "pages", Value: fmt.Sprintf("%d", total), Label: "Pages"})
+			}
 		}
 	}
 
@@ -237,15 +189,11 @@ func buildCardStats(b readwise.Book, session *readwise.Session) []cardStat {
 		stats = append(stats, cardStat{Icon: "time", Value: b.StartedReadingAt.Format("Jan 2"), Label: "Started"})
 	}
 
-	if session != nil && session.PercentAtStart != nil && session.PercentAtEnd != nil {
+	if opts.ShowProgress && session != nil && session.PercentAtStart != nil && session.PercentAtEnd != nil {
 		delta := int(math.Round((*session.PercentAtEnd - *session.PercentAtStart) * 100))
 		if delta > 0 {
 			stats = append(stats, cardStat{Icon: "delta", Value: fmt.Sprintf("+%d%%", delta), Label: "Progress"})
 		}
-	}
-
-	if b.Rating != nil {
-		stats = append(stats, cardStat{Icon: "rating", Value: fmt.Sprintf("%s / 5", FormatRating(*b.Rating)), Label: "Rating"})
 	}
 
 	return stats
