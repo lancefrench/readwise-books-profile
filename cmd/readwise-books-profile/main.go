@@ -15,6 +15,11 @@ import (
 	"github.com/lancefrench/readwise-books-profile/internal/render"
 )
 
+const readwiseAPIVersion = "Readwise Books API v1 (Experimental)"
+
+// Set at build time via -ldflags "-X main.version=v0.1.0".
+var version = "dev"
+
 type config struct {
 	mode          string
 	demo          bool
@@ -72,7 +77,13 @@ func main() {
 	flag.StringVar(&cfg.tagName, "tag", envOr("INPUT_COMMENT_TAG_NAME", "READWISE-BOOKS"), "comment tag name (<!-- TAG:START -->)")
 	flag.BoolVar(&cfg.outputOnly, "output-only", envBool("INPUT_OUTPUT_ONLY", false), "print rendered Markdown to stdout without editing any file")
 	flag.BoolVar(&cfg.dryRun, "dry-run", envBool("INPUT_DRY_RUN", false), "alias for --output-only")
+	showVersion := flag.Bool("version", false, "print version and supported Readwise Books API version")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Printf("readwise-books-profile %s (%s)\n", version, readwiseAPIVersion)
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()

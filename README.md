@@ -13,6 +13,15 @@ GitHub profile reading lists used to rely on Goodreads (such as [`zwacky/goodrea
 
 With [Readwise Books](https://readwise.io/books) exposing a clean REST API (including reading progress, book covers, and session deltas), this action brings automated "what I'm reading" profile updates back — with automatic GitHub Light & Dark mode.
 
+## Readwise API Compatibility
+
+- **Target API:** [Readwise Books API v1](https://readwise.io/books_api) (`https://readwise.io/books/api/v1`) — currently marked **Experimental** by Readwise and subject to upstream changes without notice.
+- **Verified:** December 2026
+- **Endpoints used:**
+  - Personal access token mode: `GET /books`, `GET /sessions`, `GET /stats/summary`, `GET /stats/sessions-by-day`
+  - Public feed token mode: `GET /public/{profile_id}/books`, `GET /public/{profile_id}/stats`
+- **Versioning:** Releases stay in `v0.x` while Readwise Books API v1 remains experimental. Pin a specific release tag (e.g. `@v0.1.0`) in your workflow for stability.
+
 ---
 
 ## How to use
@@ -50,7 +59,7 @@ With [Readwise Books](https://readwise.io/books) exposing a clean REST API (incl
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v4
-         - uses: lancefrench/readwise-books-profile@main
+         - uses: lancefrench/readwise-books-profile@v0.1.0
            with:
              token: ${{ secrets.READWISE_BOOKS_TOKEN }}
              shelf: currently_reading
@@ -101,7 +110,7 @@ All inputs can be configured under `steps[*].with` in your workflow YAML:
 Use `comment_tag_name` to run the action multiple times in the same job (set `commit_changes: "false"` on earlier steps and `"true"` on the last step):
 
 ```yaml
-- uses: lancefrench/readwise-books-profile@main
+- uses: lancefrench/readwise-books-profile@v0.1.0
   with:
     token: ${{ secrets.READWISE_BOOKS_TOKEN }}
     shelf: currently_reading
@@ -109,7 +118,7 @@ Use `comment_tag_name` to run the action multiple times in the same job (set `co
     comment_tag_name: "READWISE-CURRENT"
     commit_changes: "false"
 
-- uses: lancefrench/readwise-books-profile@main
+- uses: lancefrench/readwise-books-profile@v0.1.0
   with:
     token: ${{ secrets.READWISE_BOOKS_TOKEN }}
     shelf: finished
