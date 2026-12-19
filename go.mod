@@ -1,3 +1,3 @@
 module github.com/lancefrench/readwise-books-profile
 
-go 1.24
+go 1.27
