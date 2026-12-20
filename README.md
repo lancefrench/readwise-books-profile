@@ -58,8 +58,8 @@ With [Readwise Books](https://readwise.io/books) exposing a clean REST API (incl
        name: Update README with Readwise Books
        runs-on: ubuntu-latest
        steps:
-         - uses: actions/checkout@v4
-         - uses: lancefrench/readwise-books-profile@v0.1.0
+         - uses: actions/checkout@v7
+         - uses: lancefrench/readwise-books-profile@v0.1.1
            with:
              token: ${{ secrets.READWISE_BOOKS_TOKEN }}
              shelf: currently_reading
@@ -110,7 +110,7 @@ All inputs can be configured under `steps[*].with` in your workflow YAML:
 Use `comment_tag_name` to run the action multiple times in the same job (set `commit_changes: "false"` on earlier steps and `"true"` on the last step):
 
 ```yaml
-- uses: lancefrench/readwise-books-profile@v0.1.0
+- uses: lancefrench/readwise-books-profile@v0.1.1
   with:
     token: ${{ secrets.READWISE_BOOKS_TOKEN }}
     shelf: currently_reading
@@ -118,7 +118,7 @@ Use `comment_tag_name` to run the action multiple times in the same job (set `co
     comment_tag_name: "READWISE-CURRENT"
     commit_changes: "false"
 
-- uses: lancefrench/readwise-books-profile@v0.1.0
+- uses: lancefrench/readwise-books-profile@v0.1.1
   with:
     token: ${{ secrets.READWISE_BOOKS_TOKEN }}
     shelf: finished
