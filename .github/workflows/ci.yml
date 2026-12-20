@@ -8,7 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  verify:
+    name: Build & Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,6 +26,9 @@ jobs:
             echo "$unformatted"
             exit 1
           fi
-      - run: go vet ./...
-      - run: go test -race ./...
-      - run: go build ./cmd/readwise-books-profile
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race ./...
+      - name: Build
+        run: go build ./cmd/readwise-books-profile
